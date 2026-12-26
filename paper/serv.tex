@@ -1,0 +1,251 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+% The method's name is used in the text only through this macro.
+\newcommand{\method}{SERV}
+
+\title{\method{} (Signed Evidence Ratio Voting):\\ per-splat evidence votes for training 3D Gaussian splats}
+\author{Juan Rafael Salas Molina\\[6pt]
+\small AI contributors: Astra 6.3 (mathematical theory);\\
+\small Claude Opus 5.6 and Gemini Neon (tuning, co-proposals and help)}
+\date{Technical report, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\method{} (Signed Evidence Ratio Voting) is an experimental training strategy for 3D Gaussian splatting in LichtFeld Studio. In place of Adam moments
+and accumulated position gradients, each splat keeps \emph{evidence votes}: for every parameter, the signed and the
+total gradient it has received. A parameter moves by the ratio of the two, so it moves far only when views agree. Splats
+are split along the local axis on which the photo error is consistently lopsided, and a set of geometric priors pushes
+splats out of space that the cameras saw through. On four private indoor captures, at 30,000 steps and equal final splat
+counts, \method{} reaches \textbf{0.28--0.66\,dB lower PSNR} than the MRNF strategy with the same sparsification stage,
+with LPIPS within 0.0032 of it (better on three captures, worse on one). On the one capture where novel-view fog was
+compared, 0.52\% of pixels were foggy with \method{} against 5.16\% with MRNF. \method{} is therefore not a better
+trainer today. We describe it, report what was measured and what failed, and release the code so others can improve it.
+\end{abstract}
+
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\textbf{Which code produced the numbers.} All
+measurements were made with a development build of LichtFeld Studio whose renderer is not public. The released code is
+a new port of \method{} to the public FastGS renderer. The two differ (Section~\ref{sec:port}), and \textbf{the port's
+image quality has not been benchmarked}.}}
+
+\section{Motivation}
+3D Gaussian splatting~\cite{kerbl} optimizes a cloud of anisotropic Gaussians with Adam and changes their number with
+rules driven by accumulated gradients and opacity. Sampling-based formulations~\cite{mcmc} recast that control as a
+random process. \method{} explores a third question: can one record of the evidence each splat has received drive both
+its updates and its growth? The long-term aim is a trainer that needs no separate pruning stage. The current preset does
+not reach that aim: it ends with a sparsification and recovery stage (Section~\ref{sec:schedule}).
+
+\section{Method}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,align=center,minimum height=11mm,inner sep=3pt,font=\footnotesize},
+  node distance=5mm,>={Stealth}]
+  \node[box] (r) {render one view,\\photo loss};
+  \node[box,right=of r] (g) {per-splat gradients\\+ pixel evidence};
+  \node[box,right=of g] (w) {update signed\\and total work};
+  \node[box,right=of w] (s) {bounded\\parameter step};
+  \node[box,right=of s] (p) {every 80 steps:\\split, remove};
+  \draw[->] (r) -- (g); \draw[->] (g) -- (w); \draw[->] (w) -- (s); \draw[->] (s) -- (p);
+  \draw[->] (p.south) -- ++(0,-5mm) -| (r.south);
+\end{tikzpicture}
+\caption{The \method{} training loop. It runs for 16,000 steps and is followed by sparsification and recovery to the
+target splat count.}
+\end{figure}
+
+\subsection{Evidence votes}
+For a parameter with loss gradient $g_t$ at step $t$, a splat stores two decayed sums and derives a vote:
+\begin{equation}
+b_t = \rho\, b_{t-1} + g_t, \qquad
+a_t = \rho\, a_{t-1} + |g_t|, \qquad
+v_t = \frac{b_t}{a_t + \varepsilon}, \qquad \rho = 0.88 .
+\end{equation}
+The vote lies in $[-1,1]$. It is near $\pm 1$ when successive views ask for the same change and near $0$ when they
+disagree, and it does not depend on the gradient's magnitude. Each parameter moves by its own rate times the vote.
+Vector parameters use the norm of the gradient as the total. Splats are updated only in steps in which they are seen.
+
+\subsection{Updates in the splat's own frame}
+Positions move in coordinates scaled by the splat's three axes, with the world-space length of one step capped at 2\% of
+the camera distance. Orientation changes by a rotation vector voted from the torque on the axes. Each log-width is voted
+separately, with a slight contraction along directions the current view cannot resolve, and the largest-to-smallest axis
+ratio is bounded (128 in the preset). Colour uses first-order spherical harmonics only. The linear terms are fitted
+against the mean viewing direction the splat has been seen from, so that a splat seen from a narrow cone does not invent
+view dependence, and the colour is kept within a bounded range over all directions.
+
+\subsection{Growth}
+Besides the parameter votes, the renderer records for every splat the first moment of the image gradient across its
+footprint, centred on the splat's mean gradient. A moment that keeps the same sign says that one half of the splat should
+differ from the other. An axis is scored by how far the squared signed sum exceeds the sum of squares (consistency beyond
+noise), with a small exploration term and a bonus for high error energy. Every 80 steps the best-scoring splats are split
+in two along their best axis. The children sit at about $\pm0.8$ standard deviations, their opacity is corrected so that
+the pair covers roughly what the parent covered, and their colours are offset according to the residual. The population
+follows a fixed curve from the initial point cloud to the splat budget over the first 40\% of the main phase. Splats that
+are nearly transparent, never contribute, or grow too large are removed.
+
+\subsection{Free space and surfaces}
+Plain walls give photos little depth information, and splats drift into the air in front of them. \method{} uses only the
+capture's own data against this:
+\begin{itemize}
+  \item \textbf{Clearance.} Distance fields built once from the camera positions and structure-from-motion (SfM)
+        points~\cite{colmap} push splats out of space that cameras saw through, and fade their opacity.
+  \item \textbf{Surface sheets.} Local planes fitted to SfM points attract nearby splats across gaps in the point cloud.
+  \item \textbf{SfM tracks.} The rendered depth is supervised at tracked feature positions.
+  \item \textbf{Opacity and depth-spread costs.} Opacity pays a small tax, and more when much of the light reaching a
+        splat continues well past it.
+\end{itemize}
+No geometry is added after training. Every splat in the output was optimized against the photos.
+
+\subsection{Late photo consistency and view sampling}
+After growth stops, the renderer also records, per splat, the photo colours it covered. Splat colours are pulled toward
+what the photos showed, and broad, ambiguous layers pay opacity. During training, half of each epoch is drawn in
+proportion to each photo's recent loss, using systematic resampling.
+
+\subsection{Schedule}\label{sec:schedule}
+The preset (``v7'') runs 16,000 \method{} steps, then 14,000 steps of LichtFeld Studio's POPSpa sparsification stage
+(5,000 sparsify, 9,000 refine) to the target splat count. That stage uses Adam; \method{} keeps only its depth
+supervision, a width guard and the clearance push active in it. The preset sets about 30 parameters.
+
+\section{Experimental setup}
+The captures are private indoor recordings with wide-angle fisheye cameras, with per-image masks and SfM poses. Every
+eighth photo was held out. Photos were downscaled by four. All runs used one NVIDIA RTX~3090 (24\,GB), 30,000 steps,
+first-order spherical harmonics, exposure correction and the same final splat count for both methods
+(Table~\ref{tab:captures}).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Capture & Train photos & Held out & Training size (px) & Final splats \\
+\midrule
+Small room & 280 & 40 & $1355^2$ & 180,000 \\
+Large A & 2,199 & 315 & $1355^2$ & 1,500,000 \\
+Large B & 3,099 & 443 & about $1069^2$ & 1,800,000 \\
+Large C & 224 & 32 & about $938^2$ & 450,000 \\
+\bottomrule
+\end{tabular}
+\caption{Captures. The small room appears to be a section of the recording used for Large A, so the two are probably not
+independent.}\label{tab:captures}
+\end{table}
+
+The baseline is LichtFeld Studio's MRNF strategy (20,000 steps) followed by the same POPSpa stage (5,000 + 5,000 steps),
+in the same development build. Both methods therefore take 30,000 steps, split differently. Trained models were exported
+as PLY files, and PSNR, SSIM and LPIPS~\cite{lpips} on the held-out photos were computed by one separate LichtFeld Studio
+build for both methods.
+
+\paragraph{Selection bias.} \method{}'s settings were chosen by looking at held-out scores and renders, mostly of the
+small room, with one sampler fix found on Large A. There is no untouched test set, and the comparison favours \method{}
+if anything. Each table entry is a single run, except where noted.
+
+\section{Results}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{PSNR (dB) $\uparrow$} & \multicolumn{2}{c}{SSIM $\uparrow$} & \multicolumn{2}{c}{LPIPS $\downarrow$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Capture & \method{} & MRNF & \method{} & MRNF & \method{} & MRNF \\
+\midrule
+Small room & 24.72 & \textbf{25.35} & 0.938 & \textbf{0.939} & \textbf{0.2050} & 0.2082 \\
+Large A & 25.52 & \textbf{26.15} & 0.931 & \textbf{0.932} & \textbf{0.1914} & 0.1916 \\
+Large B & 25.67 & \textbf{26.33} & \textbf{0.881} & 0.880 & \textbf{0.2244} & 0.2256 \\
+Large C & 26.30 & \textbf{26.58} & 0.860 & \textbf{0.865} & 0.1656 & \textbf{0.1631} \\
+\bottomrule
+\end{tabular}
+\caption{Held-out quality at 30,000 steps. MRNF has the higher PSNR on all four captures. The LPIPS differences are
+small, and with single runs on three captures should be read as parity. Four repeated \method{} runs on the small room
+ranged over 24.72--24.75\,dB and 0.2046--0.2050 LPIPS.}\label{tab:quality}
+\end{table}
+
+\subsection{Fog in novel views}
+Held-out photos lie close to the training path and hide floating material. We rendered 40 views moved off the path and
+measured, per pixel, how far the mean rendered depth lies in front of the median depth, relative to the median. On the
+small room, the share of pixels with a value above 0.2 was \textbf{0.52\% for \method{} and 5.16\% for MRNF}. This was
+measured on that capture only for this pair, and the metric does not capture every visible defect, such as bowed walls.
+
+\subsection{Cost}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Training time (s)} & \multicolumn{2}{c}{Peak tensor pool (MB)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Capture & \method{} & MRNF & \method{} & MRNF \\
+\midrule
+Large A & 951 & 1,353 & 5,246 & 2,979 \\
+Large B & 801 & 1,114 & 6,235 & 3,543 \\
+Large C & 359 & 459 & 1,743 & 977 \\
+\bottomrule
+\end{tabular}
+\caption{Cost on the three large captures. On the small room one paired run took 557\,s (\method{}) and 710\,s (MRNF).
+Times are wall-clock training times on a shared desktop, not a controlled speed benchmark, and the two methods spend
+different numbers of steps in each stage. The memory figure is the trainer's peak tensor pool use, not total GPU memory:
+\method{} used about 1.8 times as much.}\label{tab:cost}
+\end{table}
+
+\section{The public port}\label{sec:port}
+The release is a patch to LichtFeld Studio at commit \texttt{6b2dc48452}, under GPL-3.0-or-later. It adds the strategy
+\texttt{-{}-strategy serv} and runs on the public FastGS renderer, including its native fisheye projection. It differs
+from the development build in ways that may change quality:
+\begin{itemize}
+  \item Gradients come from FastGS's raw per-splat loss gradients instead of the development renderer's ray-space
+        derivatives.
+  \item The per-splat pixel moments are gathered by a separate GPU pass, and the ray centroid inside each Gaussian is
+        replaced by an equivalent screen-space construction.
+  \item The development build annealed some learning rates late in the recovery stage. The port does not.
+  \item Some experimental options that needed hooks inside the renderer are not available. None is used by the v7 preset.
+\end{itemize}
+Reproducing Tables~\ref{tab:quality} and~\ref{tab:cost} is not possible: the captures are private and the renderer
+differs. Results on public datasets such as Mip-NeRF~360 are the most useful next contribution.
+
+\section{What did not work}
+These came from single ablation runs on the development build and are offered to save others time.
+\begin{itemize}
+  \item Drawing photos independently by loss skipped about a third of them each epoch and cost 0.36\,dB on Large A.
+        Systematic resampling recovered it.
+  \item A flatness prior acting on depth alone broke training (about 19\,dB on the small room).
+  \item A monocular depth prior added fog on plain walls, because its scale was fitted on SfM points that walls lack.
+  \item A monocular normal prior gave thinner walls and less fog in front of them, at a cost of 0.15\,dB and 0.0014 LPIPS
+        on Large A. It is not part of the preset.
+  \item Filtering the view-dependent colour by its angular support, and halving the opacity step, were both rejected
+        after they damaged a thin glass edge or enlarged popping artefacts.
+\end{itemize}
+
+\section{Limitations and open problems}
+\begin{itemize}
+  \item PSNR trails MRNF on every capture tested.
+  \item Plain walls can still show fog, thick layers or bowing, because the photos do not fix their depth.
+  \item The method is not yet free of pruning: its last 14,000 steps are a sparsification stage.
+  \item About 30 settings, chosen on a small number of private scenes.
+  \item Higher tensor memory use than MRNF, and spherical harmonics of degree one only.
+  \item No public-dataset results, and no measurements of the released port.
+\end{itemize}
+
+\section*{Acknowledgements}
+\method{} is built on LichtFeld Studio by MrNeRF and contributors. Much of the code, the experiments' tooling and this
+text were produced with the help of AI coding assistants. Astra 6.3 contributed the mathematical theory;
+Claude Opus 5.6 and Gemini Neon helped as tuners and co-proposers. These AI systems are credited for their
+contributions and are not authors; the author is responsible for the content.
+
+\begin{thebibliography}{9}
+\bibitem{kerbl} B.~Kerbl, G.~Kopanas, T.~Leimk\"uhler, G.~Drettakis. 3D Gaussian Splatting for Real-Time Radiance Field
+Rendering. \emph{ACM Transactions on Graphics} 42(4), 2023.
+\bibitem{mcmc} S.~Kheradmand, D.~Rebain, G.~Sharma, W.~Sun, J.~Tseng, H.~Isack, A.~Kar, A.~Tagliasacchi, K.~M.~Yi.
+3D Gaussian Splatting as Markov Chain Monte Carlo. \emph{NeurIPS}, 2024.
+\bibitem{colmap} J.~L.~Sch\"onberger, J.-M.~Frahm. Structure-from-Motion Revisited. \emph{CVPR}, 2016.
+\bibitem{lpips} R.~Zhang, P.~Isola, A.~A.~Efros, E.~Shechtman, O.~Wang. The Unreasonable Effectiveness of Deep Features
+as a Perceptual Metric. \emph{CVPR}, 2018.
+\end{thebibliography}
+\end{document}

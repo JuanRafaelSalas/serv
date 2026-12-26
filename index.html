@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SERV: Signed Evidence Ratio Voting for Gaussian splatting</title>
+<meta name="description" content="An experimental training strategy for 3D Gaussian splatting in LichtFeld Studio.">
+<style>
+:root{--bg:#fbfbf9;--fg:#16181d;--mut:#5d6470;--line:#d9d9d3;--card:#f1f1ec;--acc:#1e56c7}
+@media (prefers-color-scheme:dark){:root{--bg:#101216;--fg:#e7e9ee;--mut:#9aa2b1;--line:#2a2f38;--card:#181b21;--acc:#7ea6ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:3rem 1.25rem 4rem}
+h1{font-size:2.6rem;line-height:1.1;margin:0 0 .5rem;letter-spacing:-.02em}
+h2{font-size:1.25rem;margin:2.6rem 0 .6rem;border-bottom:1px solid var(--line);padding-bottom:.35rem}
+.lead{font-size:1.15rem;margin:0 0 1rem}
+.by{color:var(--mut);font-size:.95rem}
+a{color:var(--acc)}
+.links{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.4rem 0}
+.links a{border:1px solid var(--line);border-radius:6px;padding:.45rem .9rem;text-decoration:none;font-weight:600}
+.links a:first-child{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.note{background:var(--card);border-left:3px solid var(--acc);padding:.8rem 1rem;border-radius:0 6px 6px 0}
+.eq{text-align:center;font-family:Cambria,Georgia,serif;font-size:1.2rem;margin:1rem 0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:.4rem .7rem;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+pre{background:var(--card);padding:.9rem 1rem;border-radius:6px;overflow-x:auto;font-size:.85rem}
+.small{color:var(--mut);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>SERV</h1>
+<p class="lead"><b>Signed Evidence Ratio Voting</b>: an experimental training strategy for 3D Gaussian splatting in
+<a href="https://github.com/MrNeRF/LichtFeld-Studio">LichtFeld Studio</a>.</p>
+<p class="by">Juan Rafael Salas Molina<br>
+AI contributors: Astra 6.3 (mathematical theory); Claude Opus 5.6 and Gemini Neon (tuning, co-proposals and help)</p>
+<nav class="links">
+  <a href="paper/serv.pdf">Paper (PDF)</a>
+  <a href="serv-6b2dc48452.patch">Patch</a>
+  <a href="paper/serv.tex">LaTeX source</a>
+</nav>
+
+<h2>The idea</h2>
+<p>In place of Adam moments, every splat keeps the signed and the total gradient it has received for each parameter,
+and moves by their ratio:</p>
+<p class="eq"><i>v</i> = Σ ρ<sup>k</sup><i>g</i> / (Σ ρ<sup>k</sup>|<i>g</i>| + ε)</p>
+<p>The vote is near ±1 when views agree and near 0 when they disagree. Splats split along the axis where the photo
+error stays lopsided, and geometric priors push splats out of space the cameras saw through.</p>
+
+<h2>Results so far</h2>
+<p>30,000 steps and equal final splat counts, against MRNF with the same sparsification stage, on four private indoor
+captures. Held-out photos.</p>
+<div class="wrap"><table>
+<thead><tr><th>Capture</th><th>SERV PSNR</th><th>MRNF PSNR</th><th>SERV LPIPS</th><th>MRNF LPIPS</th></tr></thead>
+<tbody>
+<tr><td>Small room</td><td>24.72</td><td>25.35</td><td>0.205</td><td>0.208</td></tr>
+<tr><td>Large A</td><td>25.52</td><td>26.15</td><td>0.191</td><td>0.192</td></tr>
+<tr><td>Large B</td><td>25.67</td><td>26.33</td><td>0.224</td><td>0.226</td></tr>
+<tr><td>Large C</td><td>26.30</td><td>26.58</td><td>0.166</td><td>0.163</td></tr>
+</tbody>
+</table></div>
+<p><b>MRNF wins PSNR on all four</b>, by 0.28 to 0.66 dB. LPIPS is about level. On the small room, the one capture
+where it was compared, 0.52% of novel-view pixels were foggy with SERV against 5.16% with MRNF.</p>
+<p class="note">These numbers come from a development build whose renderer is not public. The released patch is a new
+port to the public FastGS renderer. It builds and trains, but <b>its image quality has not been benchmarked</b>.</p>
+
+<h2>Try it</h2>
+<pre><code>git clone https://github.com/MrNeRF/LichtFeld-Studio.git
+cd LichtFeld-Studio
+git checkout 6b2dc48452
+git apply ../serv-6b2dc48452.patch
+git submodule update --init external/libvterm
+# build as for LichtFeld Studio, then:
+python serv/run.py --exe build/LichtFeld-Studio.exe --data &lt;COLMAP dataset&gt; --out runs/serv</code></pre>
+<p class="small">Download the patch next to the clone. Built and run on Windows with an NVIDIA GPU. The defaults suit
+one small room; raise <code>--cap</code> and <code>--target</code> for larger scenes.</p>
+
+<h2>Help wanted</h2>
+<ul>
+  <li>Benchmarking the port, including public scenes such as Mip-NeRF 360.</li>
+  <li>Closing the PSNR gap.</li>
+  <li>Fog and bowing on plain walls, where photos give little depth evidence.</li>
+  <li>Fewer settings, and removing the final sparsification stage.</li>
+</ul>
+
+<p class="small">GPL-3.0-or-later, as LichtFeld Studio.</p>
+</main>
+</body>
+</html>
