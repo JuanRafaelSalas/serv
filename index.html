@@ -27,6 +27,7 @@ th,td{padding:.4rem .7rem;text-align:right;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 pre{background:var(--card);padding:.9rem 1rem;border-radius:6px;overflow-x:auto;font-size:.85rem}
 .small{color:var(--mut);font-size:.9rem}
+video{width:100%;height:auto;display:block;border-radius:6px;background:#000}
 </style>
 </head>
 <body>
@@ -65,6 +66,21 @@ captures. Held-out photos.</p>
 where it was compared, 0.52% of novel-view pixels were foggy with SERV against 5.16% with MRNF.</p>
 <p class="note">These numbers come from a development build whose renderer is not public. The released patch is a new
 port to the public FastGS renderer. It builds and trains, but <b>its image quality has not been benchmarked</b>.</p>
+
+<h2>Stray splats, seen from outside</h2>
+<video src="video/small-room-wide-orbit.mp4" controls autoplay loop muted playsinline
+  aria-label="Side by side orbit. MRNF, left, fills the view with large blurred splats. SERV, right, stays a compact cluster."></video>
+<p>The small room viewed from far outside the captured space, where no photo was taken: MRNF left, SERV right, on the
+same camera path with 180,000 splats each. Neither model looks like this from inside the room.</p>
+<div class="wrap"><table>
+<thead><tr><th>Splats with opacity above 0.05</th><th>SERV</th><th>MRNF</th></tr></thead>
+<tbody>
+<tr><td>Scale above 5% of the scene's size</td><td>75</td><td>1,501</td></tr>
+<tr><td>Far outside the room</td><td>863</td><td>1,383</td></tr>
+</tbody>
+</table></div>
+<p class="small">One capture, development build. SERV's splats are not smaller in general (its median scale is larger),
+and it still has strays, such as the white blob below the room.</p>
 
 <h2>Try it</h2>
 <pre><code>git clone https://github.com/MrNeRF/LichtFeld-Studio.git
