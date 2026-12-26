@@ -47,8 +47,13 @@ AI contributors: Astra 6.3 (mathematical theory); Claude Opus 5.6 and Gemini Neo
 <p>In place of Adam moments, every splat keeps the signed and the total gradient it has received for each parameter,
 and moves by their ratio:</p>
 <p class="eq"><i>v</i> = Σ ρ<sup>k</sup><i>g</i> / (Σ ρ<sup>k</sup>|<i>g</i>| + ε)</p>
-<p>The vote is near ±1 when views agree and near 0 when they disagree. Splats split along the axis where the photo
-error stays lopsided, and geometric priors push splats out of space the cameras saw through.</p>
+<p>The vote is near ±1 when views agree and near 0 when they disagree. Geometric priors push splats out of space the
+cameras saw through.</p>
+<p>Growth asks the same question: if <i>r</i> is one view's reading of how lopsided the photo error is along one of a
+splat's three axes, that axis scores, up to a small exploration term,</p>
+<p class="eq"><i>s</i> = max(0, (Σ<i>r</i>)² − Σ<i>r</i>²) / (Σ|<i>r</i>| + ε)</p>
+<p>Subtracting Σ<i>r</i>² removes what random noise would give on average, so the score stays high only when views keep
+leaning the same way, and the best-scoring splats are split along that axis.</p>
 
 <h2>Results</h2>
 <p>30,000 steps and equal final splat counts, against MRNF with the same sparsification stage, on four indoor
