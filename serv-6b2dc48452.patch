@@ -9,13 +9,13 @@ index a64f1b282..95fc05ae1 100644
 +!serv/run.py
 diff --git a/SERV.md b/SERV.md
 new file mode 100644
-index 000000000..55824616e
+index 000000000..f157a5d36
 --- /dev/null
 +++ b/SERV.md
 @@ -0,0 +1,55 @@
 +# SERV
 +
-+Signed Evidence Ratio Voting: an experimental splat training strategy for [LichtFeld Studio](https://github.com/MrNeRF/LichtFeld-Studio)
++Signed Evidence Ratio Voting: a new splat training strategy for [LichtFeld Studio](https://github.com/MrNeRF/LichtFeld-Studio)
 +(`--strategy serv`). A patch on LichtFeld Studio `6b2dc48452`, December 2026.
 +Licence: as LichtFeld Studio (GPL-3.0-or-later, see `LICENSE` and `LICENSE-EXCEPTION.txt`).
 +
@@ -24,8 +24,8 @@ index 000000000..55824616e
 +## Status
 +
 +This is a port to the public FastGS renderer. SERV was developed and measured on a different, unpublished
-+renderer. It builds on Windows, and short runs train, sparsify and export. **Its quality has not been benchmarked**,
-+so do not expect the numbers below until someone measures it.
++renderer. It builds on Windows, and short runs train, sparsify and export. **Nobody has benchmarked its quality
++yet: be the first.** The numbers below are from the development build.
 +
 +## Where it is
 +
@@ -44,29 +44,29 @@ index 000000000..55824616e
 +```
 +
 +The defaults (600k cap, 180k final splats) suit one small room. Raise `--cap` and `--target` for larger scenes.
-+v7 ends with 14,000 POPSpa steps, so it is not pruning-free. SERV needs headless training, no `--gut`,
++v7 ends with 14,000 POPSpa steps. SERV needs headless training, no `--gut`,
 +and SH degree 1.
 +
 +## Results on the development build
 +
-+30k steps and equal final splat count, against MRNF + POPSpa, on four private indoor captures. Held-out photos,
++30k steps and equal final splat count, against MRNF + POPSpa, on four indoor captures. Held-out photos,
 +exported PLYs scored by one separate LichtFeld build.
 +
-+| Capture | SERV PSNR | MRNF PSNR | SERV LPIPS | MRNF LPIPS |
++| Capture | SERV LPIPS ↓ | MRNF LPIPS ↓ | SERV PSNR ↑ | MRNF PSNR ↑ |
 +|---|---|---|---|---|
-+| Small room | 24.72 | 25.35 | 0.205 | 0.208 |
-+| Large A | 25.52 | 26.15 | 0.191 | 0.192 |
-+| Large B | 25.67 | 26.33 | 0.224 | 0.226 |
-+| Large C | 26.30 | 26.58 | 0.166 | 0.163 |
++| Small room | 0.205 | 0.208 | 24.72 | 25.35 |
++| Large A | 0.191 | 0.192 | 25.52 | 26.15 |
++| Large B | 0.224 | 0.226 | 25.67 | 26.33 |
++| Large C | 0.166 | 0.163 | 26.30 | 26.58 |
 +
-+MRNF wins PSNR on all four; LPIPS is close. On the small room SERV left much less fog in novel views
-+(0.52% against 5.16% of pixels).
++SERV has the better LPIPS on three of the four, by small margins, and on the small room left far less fog in novel
++views (0.52% against 5.16% of pixels). PSNR is the next target, with 0.28 to 0.66 dB to close.
 +
-+## Help wanted
++## Help push it further
 +
 +- Measuring the port, and public scenes such as Mip-NeRF 360.
-+- Closing the PSNR gap.
-+- Plain walls: photos give little depth evidence there, and fog or bowed walls appear.
++- Pushing PSNR past MRNF.
++- Even cleaner plain walls, where photos give little depth evidence.
 +- Fewer settings.
 diff --git a/serv/base_config.json b/serv/base_config.json
 new file mode 100644

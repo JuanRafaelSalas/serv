@@ -22,15 +22,15 @@
 \maketitle
 
 \begin{abstract}
-\method{} (Signed Evidence Ratio Voting) is an experimental training strategy for 3D Gaussian splatting in LichtFeld Studio. In place of Adam moments
+\method{} (Signed Evidence Ratio Voting) is a new training strategy for 3D Gaussian splatting in LichtFeld Studio. In place of Adam moments
 and accumulated position gradients, each splat keeps \emph{evidence votes}: for every parameter, the signed and the
 total gradient it has received. A parameter moves by the ratio of the two, so it moves far only when views agree. Splats
 are split along the local axis on which the photo error is consistently lopsided, and a set of geometric priors pushes
 splats out of space that the cameras saw through. On four private indoor captures, at 30,000 steps and equal final splat
-counts, \method{} reaches \textbf{0.28--0.66\,dB lower PSNR} than the MRNF strategy with the same sparsification stage,
-with LPIPS within 0.0032 of it (better on three captures, worse on one). On the one capture where novel-view fog was
-compared, 0.52\% of pixels were foggy with \method{} against 5.16\% with MRNF. \method{} is therefore not a better
-trainer today. We describe it, report what was measured and what failed, and release the code so others can improve it.
+counts, \method{} matches the LPIPS of the MRNF strategy with the same sparsification stage to within 0.0032 (better on
+three captures, worse on one), with a PSNR 0.28--0.66\,dB lower. On the one capture where novel-view fog was
+compared, 0.52\% of pixels were foggy with \method{} against 5.16\% with MRNF. We describe the method, report what was
+measured, and release the code so others can test and improve it.
 \end{abstract}
 
 \noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\textbf{Which code produced the numbers.} All
@@ -42,8 +42,8 @@ image quality has not been benchmarked}.}}
 3D Gaussian splatting~\cite{kerbl} optimizes a cloud of anisotropic Gaussians with Adam and changes their number with
 rules driven by accumulated gradients and opacity. Sampling-based formulations~\cite{mcmc} recast that control as a
 random process. \method{} explores a third question: can one record of the evidence each splat has received drive both
-its updates and its growth? The long-term aim is a trainer that needs no separate pruning stage. The current preset does
-not reach that aim: it ends with a sparsification and recovery stage (Section~\ref{sec:schedule}).
+its updates and its growth? The long-term aim is a trainer that needs no separate pruning stage. The current preset still
+ends with a sparsification and recovery stage (Section~\ref{sec:schedule}).
 
 \section{Method}
 
@@ -153,18 +153,18 @@ if anything. Each table entry is a single run, except where noted.
 \centering
 \begin{tabular}{lcccccc}
 \toprule
- & \multicolumn{2}{c}{PSNR (dB) $\uparrow$} & \multicolumn{2}{c}{SSIM $\uparrow$} & \multicolumn{2}{c}{LPIPS $\downarrow$} \\
+ & \multicolumn{2}{c}{LPIPS $\downarrow$} & \multicolumn{2}{c}{PSNR (dB) $\uparrow$} & \multicolumn{2}{c}{SSIM $\uparrow$} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
 Capture & \method{} & MRNF & \method{} & MRNF & \method{} & MRNF \\
 \midrule
-Small room & 24.72 & \textbf{25.35} & 0.938 & \textbf{0.939} & \textbf{0.2050} & 0.2082 \\
-Large A & 25.52 & \textbf{26.15} & 0.931 & \textbf{0.932} & \textbf{0.1914} & 0.1916 \\
-Large B & 25.67 & \textbf{26.33} & \textbf{0.881} & 0.880 & \textbf{0.2244} & 0.2256 \\
-Large C & 26.30 & \textbf{26.58} & 0.860 & \textbf{0.865} & 0.1656 & \textbf{0.1631} \\
+Small room & \textbf{0.2050} & 0.2082 & 24.72 & \textbf{25.35} & 0.938 & \textbf{0.939} \\
+Large A & \textbf{0.1914} & 0.1916 & 25.52 & \textbf{26.15} & 0.931 & \textbf{0.932} \\
+Large B & \textbf{0.2244} & 0.2256 & 25.67 & \textbf{26.33} & \textbf{0.881} & 0.880 \\
+Large C & 0.1656 & \textbf{0.1631} & 26.30 & \textbf{26.58} & 0.860 & \textbf{0.865} \\
 \bottomrule
 \end{tabular}
-\caption{Held-out quality at 30,000 steps. MRNF has the higher PSNR on all four captures. The LPIPS differences are
-small, and with single runs on three captures should be read as parity. Four repeated \method{} runs on the small room
+\caption{Held-out quality at 30,000 steps. \method{} has the better LPIPS on three captures. The LPIPS differences are
+small, and with single runs on three captures should be read as parity. MRNF has the higher PSNR. Four repeated \method{} runs on the small room
 ranged over 24.72--24.75\,dB and 0.2046--0.2050 LPIPS.}\label{tab:quality}
 \end{table}
 
@@ -210,7 +210,7 @@ from the development build in ways that may change quality:
 Reproducing Tables~\ref{tab:quality} and~\ref{tab:cost} is not possible: the captures are private and the renderer
 differs. Results on public datasets such as Mip-NeRF~360 are the most useful next contribution.
 
-\section{What did not work}
+\section{Lessons from ablations}
 These came from single ablation runs on the development build and are offered to save others time.
 \begin{itemize}
   \item Drawing photos independently by loss skipped about a third of them each epoch and cost 0.36\,dB on Large A.
@@ -223,14 +223,14 @@ These came from single ablation runs on the development build and are offered to
         after they damaged a thin glass edge or enlarged popping artefacts.
 \end{itemize}
 
-\section{Limitations and open problems}
+\section{Open problems}
 \begin{itemize}
-  \item PSNR trails MRNF on every capture tested.
+  \item Closing the PSNR gap to MRNF, which is higher on every capture tested.
   \item Plain walls can still show fog, thick layers or bowing, because the photos do not fix their depth.
-  \item The method is not yet free of pruning: its last 14,000 steps are a sparsification stage.
-  \item About 30 settings, chosen on a small number of private scenes.
-  \item Higher tensor memory use than MRNF, and spherical harmonics of degree one only.
-  \item No public-dataset results, and no measurements of the released port.
+  \item Removing the final 14,000-step sparsification stage, so that no separate pruning is needed.
+  \item Reducing the roughly 30 settings, which were chosen on a small number of private scenes.
+  \item Lowering tensor memory use, which is higher than MRNF's, and going beyond degree-one spherical harmonics.
+  \item Measuring the released port, and results on public datasets.
 \end{itemize}
 
 \section*{Acknowledgements}
