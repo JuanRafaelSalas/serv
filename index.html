@@ -38,9 +38,9 @@ video{width:100%;height:auto;display:block;border-radius:6px;background:#000}
 <p class="by">Juan Rafael Salas Molina<br>
 AI contributors: Astra 6.3 (mathematical theory); Claude Opus 5.6 and Gemini Neon (tuning, co-proposals and help)</p>
 <nav class="links">
+  <a href="https://github.com/JuanRafaelSalas/LichtFeld-Studio/tree/serv">Get the code</a>
   <a href="paper/serv.pdf">Paper (PDF)</a>
-  <a href="serv-6b2dc48452.patch">Patch</a>
-  <a href="paper/serv.tex">LaTeX source</a>
+  <a href="https://github.com/JuanRafaelSalas/serv/issues">Share your results</a>
 </nav>
 
 <h2>The idea</h2>
@@ -65,8 +65,8 @@ captures, scored on held-out photos.</p>
 <p><b>SERV has the better LPIPS on three of the four</b>, by small margins. In novel views of the small room, only
 <b>0.52% of pixels were foggy with SERV against 5.16% with MRNF</b>. PSNR is the next target, with 0.28 to 0.66 dB
 to close.</p>
-<p class="note">These numbers come from our development build, whose renderer is not public. The patch is a fresh port
-to the public FastGS renderer that builds and trains. <b>Nobody has benchmarked it yet: be the first</b> and share what
+<p class="note">These numbers come from our development build, whose renderer is not public. The public code is a fresh port
+to the FastGS renderer that builds and trains. <b>Nobody has benchmarked it yet: be the first</b> and share what
 you get.</p>
 
 <h2>Inside the room</h2>
@@ -90,15 +90,14 @@ same camera path with 180,000 splats each. Neither model looks like this from in
 <p class="small">Measured on the small room with the development build.</p>
 
 <h2>Try it</h2>
-<pre><code>git clone https://github.com/MrNeRF/LichtFeld-Studio.git
+<pre><code>git clone -b serv https://github.com/JuanRafaelSalas/LichtFeld-Studio.git
 cd LichtFeld-Studio
-git checkout 6b2dc48452
-git apply ../serv-6b2dc48452.patch
 git submodule update --init external/libvterm
 # build as for LichtFeld Studio, then:
 python serv/run.py --exe build/LichtFeld-Studio.exe --data &lt;COLMAP dataset&gt; --out runs/serv</code></pre>
-<p class="small">Download the patch next to the clone. Built and run on Windows with an NVIDIA GPU. The defaults suit
-one small room; raise <code>--cap</code> and <code>--target</code> for larger scenes.</p>
+<p class="small">Built and run on Windows with an NVIDIA GPU. The defaults suit one small room; raise <code>--cap</code>
+and <code>--target</code> for larger scenes. Details are in
+<a href="https://github.com/JuanRafaelSalas/LichtFeld-Studio/blob/serv/SERV.md">SERV.md</a>.</p>
 
 <h2>Help push it further</h2>
 <ul>
@@ -107,6 +106,7 @@ one small room; raise <code>--cap</code> and <code>--target</code> for larger sc
   <li>Even cleaner plain walls, where photos give little depth evidence.</li>
   <li>Simpler training: fewer settings and a single stage.</li>
 </ul>
+<p>Pull requests are welcome on the <a href="https://github.com/JuanRafaelSalas/LichtFeld-Studio/tree/serv"><code>serv</code> branch</a>.</p>
 
 <p class="small">GPL-3.0-or-later, as LichtFeld Studio.</p>
 </main>

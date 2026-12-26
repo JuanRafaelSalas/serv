@@ -6,11 +6,11 @@
 Juan Rafael Salas Molina. AI contributors: Astra 6.3 (mathematical theory); Claude Opus 5.6 and Gemini Neon
 (tuning, co-proposals and help).
 
-[Web page](https://juanrafaelsalas.github.io/serv/) · [Paper (PDF)](paper/serv.pdf) · [Patch](serv-6b2dc48452.patch) · [LaTeX source](paper/serv.tex)
+**[Get the code](https://github.com/JuanRafaelSalas/LichtFeld-Studio/tree/serv)** · [Web page](https://juanrafaelsalas.github.io/serv/) · [Paper (PDF)](paper/serv.pdf) · [Share your results](https://github.com/JuanRafaelSalas/serv/issues)
 
 ## Status
 
-The patch is a port to LichtFeld Studio's public FastGS renderer. It builds, and short runs train and export.
+The code is a port to LichtFeld Studio's public FastGS renderer. It builds, and short runs train and export.
 **Nobody has benchmarked its image quality yet: be the first.** The numbers below come from our development build,
 whose renderer is not public.
 
@@ -27,20 +27,19 @@ margins. PSNR is the next target, with 0.28 to 0.66 dB to close.
 ## Try it
 
 ```
-git clone https://github.com/MrNeRF/LichtFeld-Studio.git
+git clone -b serv https://github.com/JuanRafaelSalas/LichtFeld-Studio.git
 cd LichtFeld-Studio
-git checkout 6b2dc48452
-git apply ../serv-6b2dc48452.patch
 git submodule update --init external/libvterm
 ```
 
-Put the patch next to the clone, build as for LichtFeld Studio, then:
+Build as for LichtFeld Studio, then:
 
 ```
 python serv/run.py --exe build/LichtFeld-Studio.exe --data <COLMAP dataset> --out runs/serv
 ```
 
-`SERV.md`, added by the patch, has the details.
+`SERV.md` in that branch has the details. The same change is also available as a
+[single patch](serv-6b2dc48452.patch), and the paper's [LaTeX source](paper/serv.tex) is here too.
 
 ## Help push it further
 
@@ -48,5 +47,7 @@ python serv/run.py --exe build/LichtFeld-Studio.exe --data <COLMAP dataset> --ou
 - Pushing PSNR past MRNF.
 - Even cleaner plain walls.
 - Simpler training: fewer settings and a single stage.
+
+Pull requests are welcome on the [`serv` branch](https://github.com/JuanRafaelSalas/LichtFeld-Studio/tree/serv).
 
 Licence: GPL-3.0-or-later (see `LICENSE`).
