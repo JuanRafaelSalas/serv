@@ -128,13 +128,13 @@ first-order spherical harmonics, exposure correction and the same final splat co
 \toprule
 Capture & Train photos & Held out & Training size (px) & Final splats \\
 \midrule
-Small room & 280 & 40 & $1355^2$ & 180,000 \\
-Large A & 2,199 & 315 & $1355^2$ & 1,500,000 \\
-Large B & 3,099 & 443 & about $1069^2$ & 1,800,000 \\
-Large C & 224 & 32 & about $938^2$ & 450,000 \\
+Home (320) & 280 & 40 & $1355^2$ & 180,000 \\
+Home (2,514) & 2,199 & 315 & $1355^2$ & 1,500,000 \\
+Home (3,542) & 3,099 & 443 & about $1069^2$ & 1,800,000 \\
+Home (256) & 224 & 32 & about $938^2$ & 450,000 \\
 \bottomrule
 \end{tabular}
-\caption{Captures. The small room appears to be a section of the recording used for Large A, so the two are probably not
+\caption{Captures. Home (320) appears to be a section of the recording used for Home (2,514), so the two are probably not
 independent.}\label{tab:captures}
 \end{table}
 
@@ -143,8 +143,8 @@ in the same development build. Both methods therefore take 30,000 steps, split d
 as PLY files, and PSNR, SSIM and LPIPS~\cite{lpips} on the held-out photos were computed by one separate LichtFeld Studio
 build for both methods.
 
-\paragraph{Selection bias.} \method{}'s settings were chosen by looking at held-out scores and renders, mostly of the
-small room, with one sampler fix found on Large A. There is no untouched test set, and the comparison favours \method{}
+\paragraph{Selection bias.} \method{}'s settings were chosen by looking at held-out scores and renders, mostly of
+Home (320), with one sampler fix found on Home (2,514). There is no untouched test set, and the comparison favours \method{}
 if anything. Each table entry is a single run, except where noted.
 
 \section{Results}
@@ -157,21 +157,21 @@ if anything. Each table entry is a single run, except where noted.
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
 Capture & \method{} & MRNF & \method{} & MRNF & \method{} & MRNF \\
 \midrule
-Small room & \textbf{0.2050} & 0.2082 & 24.72 & \textbf{25.35} & 0.938 & \textbf{0.939} \\
-Large A & \textbf{0.1914} & 0.1916 & 25.52 & \textbf{26.15} & 0.931 & \textbf{0.932} \\
-Large B & \textbf{0.2244} & 0.2256 & 25.67 & \textbf{26.33} & \textbf{0.881} & 0.880 \\
-Large C & 0.1656 & \textbf{0.1631} & 26.30 & \textbf{26.58} & 0.860 & \textbf{0.865} \\
+Home (320) & \textbf{0.2050} & 0.2082 & 24.72 & \textbf{25.35} & 0.938 & \textbf{0.939} \\
+Home (2,514) & \textbf{0.1914} & 0.1916 & 25.52 & \textbf{26.15} & 0.931 & \textbf{0.932} \\
+Home (3,542) & \textbf{0.2244} & 0.2256 & 25.67 & \textbf{26.33} & \textbf{0.881} & 0.880 \\
+Home (256) & 0.1656 & \textbf{0.1631} & 26.30 & \textbf{26.58} & 0.860 & \textbf{0.865} \\
 \bottomrule
 \end{tabular}
 \caption{Held-out quality at 30,000 steps. \method{} has the better LPIPS on three captures. The LPIPS differences are
-small, and with single runs on three captures should be read as parity. MRNF has the higher PSNR. Four repeated \method{} runs on the small room
+small, and with single runs on three captures should be read as parity. MRNF has the higher PSNR. Four repeated \method{} runs on Home (320)
 ranged over 24.72--24.75\,dB and 0.2046--0.2050 LPIPS.}\label{tab:quality}
 \end{table}
 
 \subsection{Fog in novel views}
 Held-out photos lie close to the training path and hide floating material. We rendered 40 views moved off the path and
-measured, per pixel, how far the mean rendered depth lies in front of the median depth, relative to the median. On the
-small room, the share of pixels with a value above 0.2 was \textbf{0.52\% for \method{} and 5.16\% for MRNF}. This was
+measured, per pixel, how far the mean rendered depth lies in front of the median depth, relative to the median. On
+Home (320), the share of pixels with a value above 0.2 was \textbf{0.52\% for \method{} and 5.16\% for MRNF}. This was
 measured on that capture only for this pair, and the metric does not capture every visible defect, such as bowed walls.
 
 \subsection{Cost}
@@ -184,12 +184,12 @@ measured on that capture only for this pair, and the metric does not capture eve
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Capture & \method{} & MRNF & \method{} & MRNF \\
 \midrule
-Large A & 951 & 1,353 & 5,246 & 2,979 \\
-Large B & 801 & 1,114 & 6,235 & 3,543 \\
-Large C & 359 & 459 & 1,743 & 977 \\
+Home (2,514) & 951 & 1,353 & 5,246 & 2,979 \\
+Home (3,542) & 801 & 1,114 & 6,235 & 3,543 \\
+Home (256) & 359 & 459 & 1,743 & 977 \\
 \bottomrule
 \end{tabular}
-\caption{Cost on the three large captures. On the small room one paired run took 557\,s (\method{}) and 710\,s (MRNF).
+\caption{Cost on the three large captures. On Home (320) one paired run took 557\,s (\method{}) and 710\,s (MRNF).
 Times are wall-clock training times on a shared desktop, not a controlled speed benchmark, and the two methods spend
 different numbers of steps in each stage. The memory figure is the trainer's peak tensor pool use, not total GPU memory:
 \method{} used about 1.8 times as much.}\label{tab:cost}
@@ -215,12 +215,12 @@ differs. Results on public datasets such as Mip-NeRF~360 are the most useful nex
 \section{Lessons from ablations}
 These came from single ablation runs on the development build and are offered to save others time.
 \begin{itemize}
-  \item Drawing photos independently by loss skipped about a third of them each epoch and cost 0.36\,dB on Large A.
+  \item Drawing photos independently by loss skipped about a third of them each epoch and cost 0.36\,dB on Home (2,514).
         Systematic resampling recovered it.
-  \item A flatness prior acting on depth alone broke training (about 19\,dB on the small room).
+  \item A flatness prior acting on depth alone broke training (about 19\,dB on Home (320)).
   \item A monocular depth prior added fog on plain walls, because its scale was fitted on SfM points that walls lack.
   \item A monocular normal prior gave thinner walls and less fog in front of them, at a cost of 0.15\,dB and 0.0014 LPIPS
-        on Large A. It is not part of the preset.
+        on Home (2,514). It is not part of the preset.
   \item Filtering the view-dependent colour by its angular support, and halving the opacity step, were both rejected
         after they damaged a thin glass edge or enlarged popping artefacts.
 \end{itemize}

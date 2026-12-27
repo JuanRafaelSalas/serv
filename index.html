@@ -61,13 +61,13 @@ captures, scored on held-out photos.</p>
 <div class="wrap"><table>
 <thead><tr><th>Capture</th><th>SERV LPIPS &darr;</th><th>MRNF LPIPS &darr;</th><th>SERV PSNR &uarr;</th><th>MRNF PSNR &uarr;</th></tr></thead>
 <tbody>
-<tr><td>Small room</td><td>0.205</td><td>0.208</td><td>24.72</td><td>25.35</td></tr>
-<tr><td>Large A</td><td>0.191</td><td>0.192</td><td>25.52</td><td>26.15</td></tr>
-<tr><td>Large B</td><td>0.224</td><td>0.226</td><td>25.67</td><td>26.33</td></tr>
-<tr><td>Large C</td><td>0.166</td><td>0.163</td><td>26.30</td><td>26.58</td></tr>
+<tr><td>Home (320)</td><td>0.205</td><td>0.208</td><td>24.72</td><td>25.35</td></tr>
+<tr><td>Home (2,514)</td><td>0.191</td><td>0.192</td><td>25.52</td><td>26.15</td></tr>
+<tr><td>Home (3,542)</td><td>0.224</td><td>0.226</td><td>25.67</td><td>26.33</td></tr>
+<tr><td>Home (256)</td><td>0.166</td><td>0.163</td><td>26.30</td><td>26.58</td></tr>
 </tbody>
 </table></div>
-<p><b>SERV has the better LPIPS on three of the four</b>, by small margins. In novel views of the small room, only
+<p><b>SERV has the better LPIPS on three of the four</b>, by small margins. In novel views of Home (320), only
 <b>0.52% of pixels were foggy with SERV against 5.16% with MRNF</b>. PSNR is the next target, with 0.28 to 0.66 dB
 to close.</p>
 <p class="note">These numbers come from our development build, whose renderer is not public. The public code is a fresh port
@@ -75,15 +75,15 @@ to the FastGS renderer that builds and trains. <b>Nobody has benchmarked it yet:
 you get.</p>
 
 <h2>Inside the room</h2>
-<video src="video/small-room-close-orbit.mp4" controls autoplay loop muted playsinline
-  aria-label="Side by side orbit inside the small room. MRNF left, SERV right."></video>
+<video src="video/home-320-close-orbit.mp4" controls autoplay loop muted playsinline
+  aria-label="Side by side orbit inside Home (320). MRNF left, SERV right."></video>
 <p>The same two models with the camera making a small circle inside the room: MRNF left, SERV right. The view was
 picked by hand.</p>
 
 <h2>Far fewer giant splats</h2>
-<video src="video/small-room-wide-orbit.mp4" controls autoplay loop muted playsinline
+<video src="video/home-320-wide-orbit.mp4" controls autoplay loop muted playsinline
   aria-label="Side by side orbit. MRNF, left, fills the view with large blurred splats. SERV, right, stays a compact cluster."></video>
-<p>The small room viewed from far outside the captured space, where no photo was taken: MRNF left, SERV right, on the
+<p>Home (320) viewed from far outside the captured space, where no photo was taken: MRNF left, SERV right, on the
 same camera path with 180,000 splats each. Neither model looks like this from inside the room.</p>
 <div class="wrap"><table>
 <thead><tr><th>Splats with opacity above 0.05</th><th>SERV</th><th>MRNF</th></tr></thead>
@@ -92,7 +92,7 @@ same camera path with 180,000 splats each. Neither model looks like this from in
 <tr><td>Far outside the room</td><td>863</td><td>1,383</td></tr>
 </tbody>
 </table></div>
-<p class="small">Measured on the small room with the development build.</p>
+<p class="small">Measured on Home (320) with the development build.</p>
 
 <h2>Try it</h2>
 <pre><code>git clone -b serv https://github.com/JuanRafaelSalas/LichtFeld-Studio.git
@@ -100,7 +100,7 @@ cd LichtFeld-Studio
 git submodule update --init external/libvterm
 # build as for LichtFeld Studio, then:
 python serv/run.py --exe build/LichtFeld-Studio.exe --data &lt;COLMAP dataset&gt; --out runs/serv</code></pre>
-<p class="small">Built and run on Windows with an NVIDIA GPU. The defaults suit one small room; raise <code>--cap</code>
+<p class="small">Built and run on Windows with an NVIDIA GPU. The defaults suit a scene the size of Home (320); raise <code>--cap</code>
 and <code>--target</code> for larger scenes. Details are in
 <a href="https://github.com/JuanRafaelSalas/LichtFeld-Studio/blob/serv/SERV.md">SERV.md</a>.</p>
 

@@ -16,10 +16,10 @@ whose renderer is not public.
 
 | Capture | SERV LPIPS ↓ | MRNF LPIPS ↓ | SERV PSNR ↑ | MRNF PSNR ↑ |
 |---|---|---|---|---|
-| Small room | 0.205 | 0.208 | 24.72 | 25.35 |
-| Large A | 0.191 | 0.192 | 25.52 | 26.15 |
-| Large B | 0.224 | 0.226 | 25.67 | 26.33 |
-| Large C | 0.166 | 0.163 | 26.30 | 26.58 |
+| Home (320) | 0.205 | 0.208 | 24.72 | 25.35 |
+| Home (2,514) | 0.191 | 0.192 | 25.52 | 26.15 |
+| Home (3,542) | 0.224 | 0.226 | 25.67 | 26.33 |
+| Home (256) | 0.166 | 0.163 | 26.30 | 26.58 |
 
 30k steps, equal final splat counts, four indoor captures. SERV has the better LPIPS on three of the four, by small
 margins. PSNR is the next target, with 0.28 to 0.66 dB to close.
