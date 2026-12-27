@@ -40,6 +40,7 @@ AI contributors: Astra 6.3 (mathematical theory); Claude Opus 5.6 and Gemini Neo
 <nav class="links">
   <a href="https://github.com/JuanRafaelSalas/LichtFeld-Studio/tree/serv">Get the code</a>
   <a href="paper/serv.pdf">Paper (PDF)</a>
+  <a href="https://github.com/JuanRafaelSalas/serv/tree/main/docs">Development record</a>
   <a href="https://github.com/JuanRafaelSalas/serv/issues">Share your results</a>
 </nav>
 
@@ -49,11 +50,12 @@ and moves by their ratio:</p>
 <p class="eq"><i>v</i> = Σ ρ<sup>k</sup><i>g</i> / (Σ ρ<sup>k</sup>|<i>g</i>| + ε)</p>
 <p>The vote is near ±1 when views agree and near 0 when they disagree. Geometric priors push splats out of space the
 cameras saw through.</p>
-<p>Growth asks the same question: if <i>r</i> is one view's reading of how lopsided the photo error is along one of a
-splat's three axes, that axis scores, up to a small exploration term,</p>
+<p>Growth is driven mainly by photo error. Each of a splat's three axes also gets an agreement score: if <i>r</i> is one
+view's reading of how lopsided the photo error is along that axis,</p>
 <p class="eq"><i>s</i> = max(0, (Σ<i>r</i>)² − Σ<i>r</i>²) / (Σ|<i>r</i>| + ε)</p>
-<p>Subtracting Σ<i>r</i>² removes what random noise would give on average, so the score stays high only when views keep
-leaning the same way, and the best-scoring splats are split along that axis.</p>
+<p>which stays high only when views keep leaning the same way. The split score adds 2.5 times the splat's photo-error
+energy to this, and in recorded runs the energy was nearly all of it, so the splats with the most error are split,
+usually along their longest axis.</p>
 
 <h2>Results</h2>
 <p>30,000 steps and equal final splat counts, against MRNF with the same sparsification stage, on four indoor
@@ -71,8 +73,8 @@ captures, scored on held-out photos.</p>
 <b>0.52% of pixels were foggy with SERV against 5.16% with MRNF</b>. PSNR is the next target, with 0.28 to 0.66 dB
 to close.</p>
 <p class="note">These numbers come from our development build, whose renderer is not public. The public code is a fresh port
-to the FastGS renderer that builds and trains. <b>Nobody has benchmarked it yet: be the first</b> and share what
-you get.</p>
+to the FastGS renderer that builds and trains. <b>Benchmarks of this port are only starting</b>: see the
+<a href="https://github.com/JuanRafaelSalas/serv/tree/main/docs">development record</a>, and share what you get.</p>
 
 <h2>Inside the room</h2>
 <video src="video/home-320-close-orbit.mp4" controls autoplay loop muted playsinline
@@ -106,12 +108,13 @@ and <code>--target</code> for larger scenes. Details are in
 
 <h2>Help push it further</h2>
 <ul>
-  <li>Benchmarking the port, including public scenes such as Mip-NeRF 360.</li>
+  <li>More benchmarks of the port, on public scenes such as Mip-NeRF 360.</li>
   <li>Pushing PSNR past MRNF.</li>
   <li>Even cleaner plain walls, where photos give little depth evidence.</li>
   <li>Simpler training: fewer settings and a single stage.</li>
 </ul>
-<p>Pull requests are welcome on the <a href="https://github.com/JuanRafaelSalas/LichtFeld-Studio/tree/serv"><code>serv</code> branch</a>.</p>
+<p>Point your AI assistant at the <a href="https://github.com/JuanRafaelSalas/serv/tree/main/docs">development record</a> first: it lists what was tried and what
+failed. Pull requests are welcome on the <a href="https://github.com/JuanRafaelSalas/LichtFeld-Studio/tree/serv"><code>serv</code> branch</a>.</p>
 
 <p class="small">GPL-3.0-or-later, as LichtFeld Studio.</p>
 </main>

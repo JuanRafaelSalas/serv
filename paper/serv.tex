@@ -25,7 +25,7 @@
 \method{} (Signed Evidence Ratio Voting) is a new training strategy for 3D Gaussian splatting in LichtFeld Studio. In place of Adam moments
 and accumulated position gradients, each splat keeps \emph{evidence votes}: for every parameter, the signed and the
 total gradient it has received. A parameter moves by the ratio of the two, so it moves far only when views agree. Splats
-are split along the local axis on which the photo error is consistently lopsided, and a set of geometric priors pushes
+are split mainly where the photo error is high, usually along their longest axis, and a set of geometric priors pushes
 splats out of space that the cameras saw through. On four private indoor captures, at 30,000 steps and equal final splat
 counts, \method{} matches the LPIPS of the MRNF strategy with the same sparsification stage to within 0.0032 (better on
 three captures, worse on one), with a PSNR 0.28--0.66\,dB lower. On the one capture where novel-view fog was
@@ -35,8 +35,8 @@ measured, and release the code so others can test and improve it.
 
 \noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\textbf{Which code produced the numbers.} All
 measurements were made with a development build of LichtFeld Studio whose renderer is not public. The released code is
-a new port of \method{} to the public FastGS renderer. The two differ (Section~\ref{sec:port}), and \textbf{the port's
-image quality has not been benchmarked}.}}
+a new port of \method{} to the public FastGS renderer. The two differ (Section~\ref{sec:port}), and \textbf{benchmarks
+of the port are only starting}.}}
 
 \section{Motivation}
 3D Gaussian splatting~\cite{kerbl} optimizes a cloud of anisotropic Gaussians with Adam and changes their number with
@@ -86,8 +86,10 @@ view dependence, and the colour is kept within a bounded range over all directio
 \subsection{Growth}
 Besides the parameter votes, the renderer records for every splat the first moment of the image gradient across its
 footprint, centred on the splat's mean gradient. A moment that keeps the same sign says that one half of the splat should
-differ from the other. An axis is scored by how far the squared signed sum exceeds the sum of squares (consistency beyond
-noise), with a small exploration term and a bonus for high error energy. Every 80 steps the best-scoring splats are split
+differ from the other. An axis's agreement is how far the squared signed sum exceeds the sum of squares (consistency beyond
+noise), with a small exploration term. The split score adds to it 2.5 times the splat's photo-error energy, and favours
+longer axes. In recorded v7 splits on Home (320) the energy supplied a median 99.5\% of the score before that length
+factor, so splits are driven mainly by photo error. Every 80 steps the best-scoring splats are split
 in two along their best axis. The children sit at about $\pm0.8$ standard deviations, their opacity is corrected so that
 the pair covers roughly what the parent covered, and their colours are offset according to the residual. The population
 follows a fixed curve from the initial point cloud to the splat budget over the first 40\% of the main phase. Splats that
@@ -232,7 +234,7 @@ These came from single ablation runs on the development build and are offered to
   \item Removing the final 14,000-step sparsification stage, so that no separate pruning is needed.
   \item Reducing the roughly 30 settings, which were chosen on a small number of private scenes.
   \item Lowering tensor memory use, which is higher than MRNF's, and going beyond degree-one spherical harmonics.
-  \item Measuring the released port, and results on public datasets.
+  \item More measurements of the released port on public datasets.
 \end{itemize}
 
 \section*{Acknowledgements}
