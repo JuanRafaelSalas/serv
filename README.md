@@ -11,8 +11,8 @@ Juan Rafael Salas Molina. AI contributors: Astra 6.3 (mathematical theory); Clau
 ## Status
 
 The code is a port to LichtFeld Studio's public FastGS renderer. It builds, and short runs train and export.
-**Nobody has benchmarked its image quality yet: be the first.** The numbers below come from our development build,
-whose renderer is not public.
+**Its public benchmark covers one scene so far** ([Mip-NeRF 360 kitchen](docs/SERV_HISTORY.md#9-public-port-benchmark-in-progress)):
+more are wanted. The numbers below come from our development build, whose renderer is not public.
 
 | Capture | SERV LPIPS ↓ | MRNF LPIPS ↓ | SERV PSNR ↑ | MRNF PSNR ↑ |
 |---|---|---|---|---|
@@ -41,9 +41,18 @@ python serv/run.py --exe build/LichtFeld-Studio.exe --data <COLMAP dataset> --ou
 `SERV.md` in that branch has the details. The same change is also available as a
 [single patch](serv-6b2dc48452.patch), and the paper's [LaTeX source](paper/serv.tex) is here too.
 
+## Development record (for you and your AI assistant)
+
+What we tried, what worked, what failed, and the settings behind each run. Point your LLM at these files before
+you ask it to improve SERV:
+
+- [docs/SERV_BRIEF.md](docs/SERV_BRIEF.md): start here. Best settings, what worked, what failed, open problems.
+- [docs/SERV_HISTORY.md](docs/SERV_HISTORY.md): every version, scores by scene, dead ends, the public benchmark.
+- [docs/SERV_RUNS.csv](docs/SERV_RUNS.csv): 313 recorded runs with their settings and scores.
+
 ## Help push it further
 
-- Benchmarking the port, including public scenes such as Mip-NeRF 360.
+- More benchmarks of the port, on public scenes such as Mip-NeRF 360.
 - Pushing PSNR past MRNF.
 - Even cleaner plain walls.
 - Simpler training: fewer settings and a single stage.

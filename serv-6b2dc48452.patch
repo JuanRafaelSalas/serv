@@ -12,7 +12,7 @@ new file mode 100644
 index 000000000..f157a5d36
 --- /dev/null
 +++ b/SERV.md
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,63 @@
 +# SERV
 +
 +Signed Evidence Ratio Voting: a new splat training strategy for [LichtFeld Studio](https://github.com/MrNeRF/LichtFeld-Studio)
@@ -24,8 +24,16 @@ index 000000000..f157a5d36
 +## Status
 +
 +This is a port to the public FastGS renderer. SERV was developed and measured on a different, unpublished
-+renderer. It builds on Windows, and short runs train, sparsify and export. **Nobody has benchmarked its quality
-+yet: be the first.** The numbers below are from the development build.
++renderer. It builds on Windows. Its public benchmark covers [one scene so far](https://github.com/JuanRafaelSalas/serv/blob/main/docs/SERV_HISTORY.md#9-public-port-benchmark-in-progress): more are
++wanted. The numbers below are from the development build.
++
++## Development record (for you and your AI assistant)
++
++Point your LLM at these before you ask it to improve SERV:
++
++- [SERV_BRIEF.md](https://github.com/JuanRafaelSalas/serv/blob/main/docs/SERV_BRIEF.md): start here. Best settings, what worked, what failed, open problems.
++- [SERV_HISTORY.md](https://github.com/JuanRafaelSalas/serv/blob/main/docs/SERV_HISTORY.md): every version, scores by scene, dead ends, the public benchmark.
++- [SERV_RUNS.csv](https://github.com/JuanRafaelSalas/serv/blob/main/docs/SERV_RUNS.csv): 313 recorded runs with their settings and scores.
 +
 +## Where it is
 +
