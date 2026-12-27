@@ -11,8 +11,8 @@ Juan Rafael Salas Molina. AI contributors: Astra 6.3 (mathematical theory); Clau
 ## Status
 
 The code is a port to LichtFeld Studio's public FastGS renderer. It builds, and short runs train and export.
-**Its public benchmark covers one scene so far** ([Mip-NeRF 360 kitchen](docs/SERV_HISTORY.md#9-public-port-benchmark-in-progress)):
-more are wanted. The numbers below come from our development build, whose renderer is not public.
+It has been benchmarked on two public scenes (below). The home numbers that follow come from our development build,
+whose renderer is not public.
 
 | Capture | SERV LPIPS ↓ | MRNF LPIPS ↓ | SERV PSNR ↑ | MRNF PSNR ↑ |
 |---|---|---|---|---|
@@ -23,6 +23,21 @@ more are wanted. The numbers below come from our development build, whose render
 
 30k steps, equal final splat counts, four indoor captures. SERV has the better LPIPS on three of the four, by small
 margins. PSNR is the next target, with 0.28 to 0.66 dB to close.
+
+## Public scenes
+
+Mip-NeRF 360, 30,000 steps, 3,333,333 splat cap cut to 1,000,000, SH degree 1, every 8th photo held out. SH1
+scores are not comparable with published SH3 ones.
+
+| Scene | Method | PSNR ↑ | SSIM ↑ | LPIPS ↓ | Train min | GPU GiB |
+|---|---|---|---|---|---|---|
+| Kitchen | SERV | **30.92** | 0.9239 | 0.1183 | 17.8 | 4.0 |
+| Kitchen | MRNF | 30.52 | 0.9242 | 0.1184 | 9.8 | 2.3 |
+| Bicycle | SERV | **25.01** | **0.7801** | **0.2001** | 8.7 | 3.6 |
+| Bicycle | MRNF | 24.63 | 0.7771 | 0.2062 | 4.9 | 2.2 |
+
+SERV has the higher PSNR on both, at about 1.8 times the training time and more GPU memory. Measured with a working copy of the port that has extra test switches, not yet pushed.
+[Full tables and what each part adds](docs/SERV_HISTORY.md#9-public-benchmark).
 
 ## Try it
 
@@ -52,7 +67,7 @@ you ask it to improve SERV:
 
 ## Help push it further
 
-- More benchmarks of the port, on public scenes such as Mip-NeRF 360.
+- More public scenes and several seeds.
 - Pushing PSNR past MRNF.
 - Even cleaner plain walls.
 - Simpler training: fewer settings and a single stage.

@@ -85,6 +85,21 @@ votes, rare-view exploration) did not test much. Making agreement a scale-free g
 - The clearance rule can push a blank wall too deep, and a single sparse point can shelter a cloud near the camera.
 - Sparsification lowers median opacity sharply (0.23 → 0.03 before the second prune).
 
+## Public benchmark
+
+Mip-NeRF 360, 30,000 steps, 3,333,333 splat cap cut to 1,000,000, SH degree 1, every 8th photo held out. SH1
+scores are not comparable with published SH3 ones. Measured with a working copy of the port that has extra test switches, not yet pushed.
+
+| Scene | Method | PSNR ↑ | SSIM ↑ | LPIPS ↓ | Train min | GPU GiB |
+|---|---|---|---|---|---|---|
+| Kitchen | SERV | **30.92** | 0.9239 | 0.1183 | 17.8 | 4.0 |
+| Kitchen | MRNF | 30.52 | 0.9242 | 0.1184 | 9.8 | 2.3 |
+| Bicycle | SERV | **25.01** | **0.7801** | **0.2001** | 8.7 | 3.6 |
+| Bicycle | MRNF | 24.63 | 0.7771 | 0.2062 | 4.9 | 2.2 |
+
+The PSNR gain comes from SERV's update rule and priors, not its splitting. Full ablation: `SERV_HISTORY.md`,
+section 9.
+
 ## Open problems and next experiments
 
 1. Put the split score's two terms on the same scale, then retest agreement.
@@ -92,7 +107,7 @@ votes, rare-view exploration) did not test much. Making agreement a scale-free g
 3. Limit rotation steps on thin splats, and review the view-axis thinning (median aspect 123 against a cap of 128).
 4. Replace the distance-to-points clearance with constraints from actual camera sightlines.
 5. Remove the 14,000-step sparsification stage. The goal of one training with no separate pruning is not reached.
-6. More benchmarks of the public port. One public scene so far: see `SERV_HISTORY.md`, section 9.
+6. More public scenes and several seeds, and separate the update rule from its priors.
 
 ## Measuring traps
 

@@ -4,7 +4,7 @@ Scenes are private indoor captures, named **Home (number of photos)**. Results m
 Every recorded training run with its settings and scores is in `SERV_RUNS.csv`.
 
 Numbers come from the development build, whose renderer is not public, except section 9, which measures the
-public code. In the run ledger, `settings` lists the `SERV_*` environment variables without the prefix; some
+port to the public renderer. In the run ledger, `settings` lists the `SERV_*` environment variables without the prefix; some
 belong to experiments that are not in the public code.
 
 ## How to read scores
@@ -35,7 +35,7 @@ belong to experiments that are not in the public code.
 | 18 | **v8** | normal prior and depth-normal consistency | thinner walls; not adopted |
 | 19–22 | Diagnostics and offline wall geometry | traces and CPU studies | nothing promoted |
 | 26 | **SERV** release | port of v7 to the public FastGS renderer | released |
-| 27 | Port benchmark* | Mip-NeRF 360 | in progress, see section 9 |
+| 27 | Port benchmark* | Mip-NeRF 360 kitchen and bicycle | SERV ahead on PSNR, slower; see section 9 |
 
 ## 2. Presets v5 to v8
 
@@ -172,23 +172,55 @@ terms. Proposed: use agreement as a scale-free gate on per-view energy.
 - A split opens a gap in solid splats. Optimizer memory is about 8 observations. Rotation rate is not annealed.
 - Adding the track loss to MRNF gave 5.5× better depth and a clear raised view, but −0.30 dB.
 
-## 9. Public port benchmark* (in progress)
+## 9. Public benchmark*
 
-Mip-NeRF 360 kitchen, `images_2`, every 8th photo held out. The runner used has `--images` and `--test-every` options
-that the released `serv/run.py` does not have yet.
+Mip-NeRF 360, 30,000 steps, 3,333,333 splat cap cut to 1,000,000, SH degree 1, every 8th photo held out. SH1
+scores are not comparable with published SH3 ones. LPIPS is v0.1 with VGG16. Kitchen uses `images_2` (244 training, 35 held out),
+bicycle `images_4` (169 and 25). Measured with a working copy of the port that has extra test switches, not yet pushed. At 180,000 splats on kitchen its SERV matched the released code. One run per
+row, except the MRNF baseline, which was repeated.
 
-| 180,000 splats, released port, two runs each | PSNR | SSIM | LPIPS |
-|---|---|---|---|
-| MRNF + POPSpa (its own 20k + 10k schedule) | 29.39 · 29.38 | .9004 · .9007 | .1610 · .1607 |
-| SERV | **29.92 · 29.91** | .9032 · .9032 | **.1584 · .1586** |
+| Kitchen | PSNR | SSIM | LPIPS | Train min | GPU GiB |
+|---|---|---|---|---|---|
+| A: Adam + MRNF growth (MRNF) | 30.52 | 0.9242 | 0.1184 | 9.8 | 2.31 |
+| A repeat | 30.53 | 0.9243 | 0.1185 | 10.2 | 2.33 |
+| B: Adam + SERV growth | 29.98 | 0.9228 | 0.1196 | 14.7 | 3.48 |
+| C: SERV update + MRNF growth | 30.93 | 0.9244 | 0.1195 | 18.3 | 3.86 |
+| D: full SERV | 30.92 | 0.9239 | 0.1183 | 17.8 | 4.01 |
+| D, priors off | 30.11 | 0.9217 | 0.1200 | 14.4 | 3.33 |
+| A on its own default schedule | 30.40 | 0.9230 | 0.1206 | 11.0 | 2.37 |
 
-| 1,000,000 splats, one run each | PSNR | SSIM | LPIPS |
-|---|---|---|---|
-| MRNF + POPSpa (same 16k + 14k schedule as SERV) | 30.52 | .9242 | .1184 |
-| SERV | **30.92** | .9239 | .1183 |
+| Bicycle | PSNR | SSIM | LPIPS | Train min | GPU GiB |
+|---|---|---|---|---|---|
+| A: Adam + MRNF growth (MRNF) | 24.63 | 0.7771 | 0.2062 | 4.9 | 2.19 |
+| A repeat | 24.64 | 0.7771 | 0.2060 | 4.9 | 1.81 |
+| B: Adam + SERV growth | 24.63 | 0.7826 | 0.1920 | 7.8 | 3.30 |
+| C: SERV update + MRNF growth | 25.04 | 0.7773 | 0.2099 | 8.2 | 3.58 |
+| D: full SERV | 25.01 | 0.7801 | 0.2001 | 8.7 | 3.62 |
+| D, priors off | 24.69 | 0.7776 | 0.1996 | 7.5 | 3.06 |
+| A on its own default schedule | 24.57 | 0.7710 | 0.2165 | 5.1 | 1.76 |
 
-The 1M runs use a later working copy with extra test switches; its SERV matches the release at 180,000 splats. SERV is
-ahead on PSNR at both sizes and on LPIPS at 180,000; at 1M the LPIPS is level. This is one scene; more are running.
+What each part adds (PSNR in dB / LPIPS change; lower LPIPS is better):
+
+| Change | Kitchen | Bicycle |
+|---|---|---|
+| Update rule, with MRNF growth (C − A) | +0.40 / +0.0010 | +0.41 / +0.0038 |
+| Update rule, with SERV growth (D − B) | +0.94 / −0.0013 | +0.38 / +0.0081 |
+| Growth, with Adam (B − A) | −0.55 / +0.0012 | −0.01 / −0.0141 |
+| Growth, with SERV update (D − C) | −0.01 / −0.0012 | −0.04 / −0.0098 |
+| Priors (D − D with priors off) | +0.81 / −0.0016 | +0.32 / +0.0006 |
+
+- The PSNR gain comes with SERV's update rule and priors. SERV's growth adds no PSNR; it improves LPIPS on bicycle.
+- The update rule alone makes LPIPS worse in three of the four comparisons.
+- "Update rule" includes SERV's priors, which follow it here. Running C with priors off would separate them.
+- "Priors off" turns off the sheet, width, depth, chart, photo and sparsification priors, spill and opacity tax. A few
+  smaller terms stay on.
+- SERV takes about 1.8 times as long as MRNF and more GPU memory on these scenes. Times and memory for B and C are
+  probably inflated.
+- Bicycle got no trial births: SERV found no trial sites there.
+- The two baseline runs differ by at most 0.009 dB and 0.0002 LPIPS. That is repeat noise, not variation across seeds.
+
+At 180,000 splats on kitchen, the released code (two runs each) scored SERV 29.92 and 29.91 dB, LPIPS 0.1584 and
+0.1586, against MRNF's 29.39 and 29.38 dB, 0.1610 and 0.1607 on its own 20k + 10k schedule.
 
 ## 10. Open problems
 
@@ -197,7 +229,7 @@ ahead on PSNR at both sizes and on LPIPS at 180,000; at 1M the LPIPS is level. T
 3. The 14,000-step sparsification stage is still needed.
 4. Pruning that looks at the photo; the split score's scale; rotation and thinning.
 5. About 30 settings, chosen on few scenes. Tensor memory about 1.8× MRNF.
-6. More public benchmarks of the port.
+6. More public scenes, several seeds, and the update rule with priors off.
 
 ## 11. Measuring cautions
 

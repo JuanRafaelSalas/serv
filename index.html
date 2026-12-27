@@ -73,8 +73,23 @@ captures, scored on held-out photos.</p>
 <b>0.52% of pixels were foggy with SERV against 5.16% with MRNF</b>. PSNR is the next target, with 0.28 to 0.66 dB
 to close.</p>
 <p class="note">These numbers come from our development build, whose renderer is not public. The public code is a fresh port
-to the FastGS renderer that builds and trains. <b>Benchmarks of this port are only starting</b>: see the
-<a href="https://github.com/JuanRafaelSalas/serv/tree/main/docs">development record</a>, and share what you get.</p>
+to the FastGS renderer that builds and trains. <b>The port's own results are below, under Public scenes.</b> Share what
+you get.</p>
+
+<h2>Public scenes</h2>
+<p>SERV has the higher PSNR than MRNF on both Mip-NeRF 360 scenes tried, and takes about 1.8 times as long to train,
+with more GPU memory.</p>
+<div class="wrap"><table>
+<thead><tr><th>Scene</th><th>Method</th><th>PSNR &uarr;</th><th>SSIM &uarr;</th><th>LPIPS &darr;</th><th>Train min</th><th>GPU GiB</th></tr></thead>
+<tbody>
+<tr><td>Kitchen</td><td>SERV</td><td><b>30.92</b></td><td>0.9239</td><td>0.1183</td><td>17.8</td><td>4.0</td></tr>
+<tr><td>Kitchen</td><td>MRNF</td><td>30.52</td><td>0.9242</td><td>0.1184</td><td>9.8</td><td>2.3</td></tr>
+<tr><td>Bicycle</td><td>SERV</td><td><b>25.01</b></td><td><b>0.7801</b></td><td><b>0.2001</b></td><td>8.7</td><td>3.6</td></tr>
+<tr><td>Bicycle</td><td>MRNF</td><td>24.63</td><td>0.7771</td><td>0.2062</td><td>4.9</td><td>2.2</td></tr>
+</tbody>
+</table></div>
+<p class="small">30,000 steps, 1,000,000 splats, SH degree 1, so not comparable with published SH3 scores. Measured with a working copy of the port that has extra test switches, not yet pushed.
+<a href="https://github.com/JuanRafaelSalas/serv/blob/main/docs/SERV_HISTORY.md#9-public-benchmark">Full tables and what each part adds</a>.</p>
 
 <h2>Inside the room</h2>
 <video src="video/home-320-close-orbit.mp4" controls autoplay loop muted playsinline
@@ -108,7 +123,7 @@ and <code>--target</code> for larger scenes. Details are in
 
 <h2>Help push it further</h2>
 <ul>
-  <li>More benchmarks of the port, on public scenes such as Mip-NeRF 360.</li>
+  <li>More public scenes and several seeds.</li>
   <li>Pushing PSNR past MRNF.</li>
   <li>Even cleaner plain walls, where photos give little depth evidence.</li>
   <li>Simpler training: fewer settings and a single stage.</li>
